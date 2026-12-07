@@ -23,7 +23,7 @@ def test_batch_preserves_columns_and_empty_rows():
 def test_empty_csv_and_missing_text():
     with pytest.raises(ValueError, match="text"):
         read_csv(b"review\nhello\n")
-    with pytest.raises(ValueError, match="текст"):
+    with pytest.raises(ValueError, match="не содержит отзывов"):
         analyze_batch(pd.DataFrame({"text": []}), fake_predict)
 
 
