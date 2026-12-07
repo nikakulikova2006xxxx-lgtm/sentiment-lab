@@ -21,7 +21,7 @@ def normalize_text(value: object) -> str:
     if not isinstance(value, str):
         return ""
     text = re.sub(r"<[^>]*>", " ", value)
-    text = re.sub(r"https?://\S+|www\\.\S+", " ", text)
+    text = re.sub(r"https?://\S+|www\.\S+", " ", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
