@@ -1,0 +1,31 @@
+name: Baseline v2 experiment
+on:
+  push:
+    paths:
+      - ".github/workflows/experiment-baseline.yml"
+  workflow_dispatch:
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Download open data and create stratified splits
+        run: python -m src.data --per-class 0
+      - name: Train word-char baselines and evaluate winner
+        run: python -m src.improve_baseline
+      - name: Upload reproducible experiment report (no training data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentimentlab-baseline-v2-report
+          path: |
+            reports/*.json
+            reports/*.png
+          if-no-files-found: warn
