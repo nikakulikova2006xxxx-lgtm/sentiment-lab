@@ -21,8 +21,8 @@ def normalize_text(value: object) -> str:
     if not isinstance(value, str):
         return ""
     text = re.sub(r"<[^>]*>", " ", value)
-    text = re.sub(r"https?://\\S+|www\\.\\S+", " ", text)
-    return re.sub(r"\\s+", " ", text).strip()
+    text = re.sub(r"https?://\S+|www\\.\S+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
