@@ -89,6 +89,10 @@ with st.sidebar:
         selected = st.selectbox("Активная модель", choices, index=index)
     else:
         selected = None
+    if st.session_state.get("_previous_model") != selected:
+        st.session_state.pop("last_result", None)
+        st.session_state.pop("batch_result", None)
+        st.session_state["_previous_model"] = selected
     st.divider()
     st.markdown("**Результаты исследования**")
     st.metric("Macro-F1 (RuBERT v2)", "0,7610")
