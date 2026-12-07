@@ -1,87 +1,67 @@
 @echo off
-setlocal
-chcp 65001 >nul
-title SentimentLab - запуск и диагностика
+setlocal EnableExtensions
 cd /d "%~dp0"
-set "LOG=%~dp0sentimentlab-startup.log"
-echo ======================================================
-echo SentimentLab - запуск
-echo Папка: %CD%
-echo Журнал: %LOG%
-echo ======================================================
-echo [START] %date% %time% > "%LOG%"
-echo Directory: %CD% >> "%LOG%"
-if not exist "app.py" goto missing_project
-
-set "PYTHON_CMD="
-where py >nul 2>nul
-if not errorlevel 1 (
-  py -3.11 -c "import sys; assert sys.version_info[:2] == (3,11)" >nul 2>nul
-  if not errorlevel 1 set "PYTHON_CMD=py -3.11"
-)
-if not defined PYTHON_CMD (
-  where python >nul 2>nul
-  if not errorlevel 1 (
-    python -c "import sys; assert sys.version_info[:2] == (3,11)" >nul 2>nul
-    if not errorlevel 1 set "PYTHON_CMD=python"
-  )
-)
-if not defined PYTHON_CMD goto python_missing
-echo [1/4] Python 3.11: %PYTHON_CMD%
-echo Python: %PYTHON_CMD% >> "%LOG%"
-if not exist ".venv\Scripts\python.exe" (
-  echo [2/4] Создаём виртуальное окружение...
-  %PYTHON_CMD% -m venv ".venv" >> "%LOG%" 2>&1
-  if errorlevel 1 goto failed
-) else (
-  echo [2/4] Окружение существует
-)
-set "VENV_PY=%CD%\.venv\Scripts\python.exe"
-echo [3/4] Проверяем и устанавливаем зависимости...
-"%VENV_PY%" -m pip install --disable-pip-version-check -r requirements-bert.txt >> "%LOG%" 2>&1
-if errorlevel 1 goto failed
-if not exist "models\bert_v2\model.safetensors" (
-  if not exist "sentimentlab-v2-inference.zip" goto missing_archive
-  echo [4/4] Распаковываем обученные модели...
-  "%VENV_PY%" install_models.py sentimentlab-v2-inference.zip >> "%LOG%" 2>&1
-  if errorlevel 1 goto failed
-) else (
-  echo [4/4] Модель обнаружена
-)
-echo Открываем http://localhost:8501
+title SentimentLab Launcher
+set "LOG=%CD%\sentimentlab-startup.log"
+echo START %DATE% %TIME% > "%LOG%"
+echo Working directory: %CD% >> "%LOG%"
+echo =============================================
+echo SentimentLab - Windows launcher
+echo =============================================
+if not exist "app.py" goto NO_PROJECT
+if not exist ".venv\Scripts\python.exe" goto CREATE_VENV
+goto INSTALL
+:CREATE_VENV
+echo [1/4] Checking Python 3.11...
+py -3.11 --version >> "%LOG%" 2>&1
+if not errorlevel 1 goto USE_PY
+python --version >> "%LOG%" 2>&1
+if errorlevel 1 goto NO_PYTHON
+python -c "import sys; sys.exit(0 if sys.version_info[:2] == (3,11) else 1)" >> "%LOG%" 2>&1
+if errorlevel 1 goto NO_PYTHON
+python -m venv .venv >> "%LOG%" 2>&1
+if errorlevel 1 goto FAILURE
+goto INSTALL
+:USE_PY
+py -3.11 -m venv .venv >> "%LOG%" 2>&1
+if errorlevel 1 goto FAILURE
+:INSTALL
+echo [2/4] Installing requirements (see log)...
+".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements-bert.txt >> "%LOG%" 2>&1
+if errorlevel 1 goto FAILURE
+echo [3/4] Checking trained models...
+if exist "models\bert_v2\model.safetensors" goto RUN_APP
+if not exist "sentimentlab-v2-inference.zip" goto NO_MODELS
+".venv\Scripts\python.exe" install_models.py sentimentlab-v2-inference.zip >> "%LOG%" 2>&1
+if errorlevel 1 goto FAILURE
+:RUN_APP
+echo [4/4] Starting app...
+echo Open http://localhost:8501 in your browser.
+echo Press Ctrl+C here to stop the server.
 start "" "http://localhost:8501"
-echo Для остановки приложения нажмите Ctrl+C в этом окне.
-"%VENV_PY%" -m streamlit run app.py --server.headless true --server.port 8501 >> "%LOG%" 2>&1
-if errorlevel 1 goto failed
-goto finished
-
-:missing_project
-echo ОШИБКА: рядом со start.bat нет app.py. Распакуйте весь репозиторий.
-echo ERROR: app.py not found >> "%LOG%"
-goto failed
-
-:python_missing
-echo ОШИБКА: не найден Python 3.11.
-echo Установите Python 3.11 (python.org), затем запустите start.bat ещё раз.
-echo ERROR: Python 3.11 not available >> "%LOG%"
-goto failed
-
-:missing_archive
-echo ОШИБКА: не найден sentimentlab-v2-inference.zip.
-echo Скопируйте ваш ZIP с моделями сюда: %CD%
-echo ERROR: weights archive missing >> "%LOG%"
-goto failed
-
-:failed
+".venv\Scripts\python.exe" -m streamlit run app.py --server.headless true --server.port 8501
+if errorlevel 1 goto FAILURE
+goto END
+:NO_PROJECT
+echo ERROR: app.py is missing. Unzip the entire repository.
+echo ERROR: app.py missing >> "%LOG%"
+goto FAILURE
+:NO_PYTHON
+echo ERROR: Python 3.11 not found. Please install Python 3.11.
+echo ERROR: Python 3.11 not found >> "%LOG%"
+goto FAILURE
+:NO_MODELS
+echo ERROR: sentimentlab-v2-inference.zip is missing.
+echo Put the ZIP file next to start.bat without extracting it.
+echo ERROR: model archive missing >> "%LOG%"
+goto FAILURE
+:FAILURE
 echo.
-echo ================== ОШИБКА ==================
-echo Запуск не завершился. Откройте sentimentlab-startup.log
-echo и отправьте последние строки из файла.
-echo Журнал: %LOG%
+echo Launch failed. Please send sentimentlab-startup.log.
+echo The log is located in: %CD%
 pause
 exit /b 1
-
-:finished
-echo Приложение остановлено.
+:END
+echo Application stopped.
 pause
 exit /b 0
