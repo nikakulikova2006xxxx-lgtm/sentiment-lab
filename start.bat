@@ -49,6 +49,7 @@ if not exist "models\bert_v2\model.safetensors" (
   echo [4/4] Модель обнаружена
 )
 echo Открываем http://localhost:8501
+start "" "http://localhost:8501"
 echo Для остановки приложения нажмите Ctrl+C в этом окне.
 "%VENV_PY%" -m streamlit run app.py --server.headless true --server.port 8501 >> "%LOG%" 2>&1
 if errorlevel 1 goto failed
