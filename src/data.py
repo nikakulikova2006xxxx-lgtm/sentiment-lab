@@ -60,10 +60,8 @@ def run(per_class: int = 5000) -> None:
     # Берём исходный train, а не переданный разработчиками holdout test.
     df = clean_dataframe(dataset["train"].to_pandas())
     if per_class > 0:
-        df = (df.groupby("label", group_keys=False)
-              .apply(lambda x: x.sample(n=min(len(x), per_class), random_state=42),
-                     include_groups=False)
-              .reset_index(drop=True))
+        df = pd.concat([part.sample(n=min(len(part), per_class), random_state=42)
+                        for _, part in df.groupby("label")], ignore_index=True)
     train, val, test = split_dataframe(df)
     PROCESSED.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
