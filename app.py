@@ -138,11 +138,14 @@ with single:
             "Нейтральный пример": "Заказ приехал в среду, упаковка стандартная, цвет соответствует фотографии.",
             "Отрицательный пример": "Ужасное качество, товар порвался после первого использования.",
         }
-        example = st.selectbox("Примеры отзывов", list(samples))
+        example = st.selectbox("Примеры отзывов", list(samples), key="example_choice")
         if "review_text" not in st.session_state:
             st.session_state.review_text = samples["Положительный пример"]
-        if st.button("Подставить выбранный пример", use_container_width=True):
-            st.session_state.review_text = samples[example]
+        def use_example():
+            st.session_state.review_text = samples[st.session_state.example_choice]
+        # Callback выполняется до создания text_area в следующем rerun.
+        st.button("Подставить выбранный пример", on_click=use_example,
+                  use_container_width=True)
         review = st.text_area("Текст отзыва", key="review_text", height=190,
                               max_chars=5000, placeholder="Например: Товар хороший, но доставка задержалась…")
         analyze = st.button("🔍 Проанализировать отзыв", type="primary",
